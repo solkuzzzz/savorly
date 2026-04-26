@@ -1,126 +1,232 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect } from 'react';
+
+import { AndroidDevice } from './components/AndroidFrame';
+import { TweaksPanel, TweakSection, TweakSlider, TweakToggle, TweakRadio, useTweaks } from './components/TweaksPanel';
 import { BottomNav } from './components/BottomNav';
+
+import { LoginScreen, RegisterScreen } from './views/SignUpView';
 import { HomeView } from './views/HomeView';
 import { AllRecipesView } from './views/AllRecipesView';
 import { RecipeDetailView } from './views/RecipeDetailView';
-import { SignUpView } from './views/SignUpView';
 import { ProfileView } from './views/ProfileView';
 import { TelegramImportModal } from './views/TelegramImportModal';
-import { RECIPES } from './data';
+import { FavoritesView } from './views/FavoritesView';
+import { AddRecipeView } from './views/AddRecipeView';
+import { EditProfileModal } from './views/EditProfileModal';
+
+import { THEMES } from './data';
+
+const DEVICE_W = 393;
+const DEVICE_H = 852;
+
+const TWEAK_DEFAULTS = {
+  theme: 'sage',
+  cardRadius: 16,
+  darkNav: false,
+};
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('home');
-  const [currentScreen, setCurrentScreen] = useState('main');
-  const [selectedRecipe, setSelectedRecipe] = useState(null);
-  const [showTelegramImport, setShowTelegramImport] = useState(false);
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const theme = THEMES[tweaks.theme] ?? THEMES.sage;
+  const { accent, accentDark, accentLight, accentMid } = theme;
+  const themeProps = { accent, accentDark, accentLight, accentMid };
 
-  const navigateDetail = (recipe) => {
-    setSelectedRecipe(recipe);
-    setCurrentScreen('detail');
-    window.scrollTo(0, 0);
+  // Auth
+  const [authScreen, setAuthScreen] = useState('login'); // 'login' | 'register' | 'app'
+
+  // App state
+  const [tab, setTab] = useState('home');
+  const [recipe, setRecipe] = useState(null);
+  const [savedIds, setSavedIds] = useState(new Set([2, 5]));
+  const [showTelegram, setShowTelegram] = useState(false);
+  const [recipesQuery, setRecipesQuery] = useState('');
+  const [recipesCategory, setRecipesCategory] = useState('all');
+  const [showAddRecipe, setShowAddRecipe] = useState(false);
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [userRecipes, setUserRecipes] = useState([]);
+  const [profile, setProfile] = useState({
+    name: 'Samantha Lee',
+    bio: 'Food enthusiast & home cook 🌿',
+    avatar: '👩',
+  });
+
+  // Device scale
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const update = () => {
+      const maxW = Math.min(window.innerWidth * 0.48, DEVICE_W);
+      const maxH = window.innerHeight * 0.94;
+      setScale(Math.min(maxW / DEVICE_W, maxH / DEVICE_H, 1));
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const toggleSave = (id) => setSavedIds((prev) => {
+    const s = new Set(prev);
+    s.has(id) ? s.delete(id) : s.add(id);
+    return s;
+  });
+
+  const openRecipe = (r) => setRecipe(r);
+  const closeRecipe = () => setRecipe(null);
+
+  const navToRecipes = (q, cat) => {
+    setRecipesQuery(q ?? '');
+    setRecipesCategory(cat ?? 'all');
+    setTab('recipes');
   };
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    if (tab === 'home') setCurrentScreen('main');
-    if (tab === 'categories') setCurrentScreen('all-recipes');
-    if (tab === 'add') setShowTelegramImport(true);
+  const handleTabChange = (id) => {
+    if (id === 'add') { setShowAddRecipe(true); return; }
+    setTab(id);
   };
+
+  const handleAddRecipe = (newRecipe) => {
+    setUserRecipes((prev) => [newRecipe, ...prev]);
+    setShowAddRecipe(false);
+  };
+
+  const handleSaveProfile = (updated) => {
+    setProfile(updated);
+    setShowEditProfile(false);
+  };
+
+  const renderContent = () => {
+    if (showAddRecipe) {
+      return (
+        <AddRecipeView
+          onBack={() => setShowAddRecipe(false)}
+          onAdd={handleAddRecipe}
+          {...themeProps}
+        />
+      );
+    }
+    if (recipe) {
+      return (
+        <RecipeDetailView
+          recipe={recipe}
+          onBack={closeRecipe}
+          savedIds={savedIds}
+          onToggleSave={toggleSave}
+          {...themeProps}
+        />
+      );
+    }
+    switch (tab) {
+      case 'home':
+        return (
+          <HomeView
+            onRecipe={openRecipe}
+            onNavToRecipes={navToRecipes}
+            savedIds={savedIds}
+            onToggleSave={toggleSave}
+            {...themeProps}
+          />
+        );
+      case 'favorites':
+        return (
+          <FavoritesView
+            savedIds={savedIds}
+            onRecipe={openRecipe}
+            onToggleSave={toggleSave}
+          />
+        );
+      case 'recipes':
+        return (
+          <AllRecipesView
+            onRecipe={openRecipe}
+            savedIds={savedIds}
+            onToggleSave={toggleSave}
+            initialCategory={recipesCategory}
+            initialQuery={recipesQuery}
+            {...themeProps}
+          />
+        );
+      case 'profile':
+        return (
+          <ProfileView
+            savedIds={savedIds}
+            onRecipe={openRecipe}
+            onShowTelegram={() => setShowTelegram(true)}
+            onEditProfile={() => setShowEditProfile(true)}
+            profile={profile}
+            userRecipes={userRecipes}
+            {...themeProps}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
+  // Auth screens (without device frame chrome)
+  const authContent = authScreen === 'login'
+    ? <LoginScreen onLogin={() => setAuthScreen('app')} onGoRegister={() => setAuthScreen('register')} accent={accent} />
+    : <RegisterScreen onRegister={() => setAuthScreen('app')} onGoLogin={() => setAuthScreen('login')} accent={accent} />;
 
   return (
-    <div className="min-h-screen bg-[#F0F2F5] flex justify-center py-0 md:py-10">
-      <div className="w-full max-w-[430px] min-h-screen md:min-h-[844px] md:max-h-[90vh] bg-white relative ios-shadow md:rounded-[48px] border-black border-0 md:border-[10px] overflow-hidden flex flex-col">
-        {/* Status Bar simulation */}
-        <div className="h-10 px-8 flex justify-between items-end pb-2 sticky top-0 bg-white/80 backdrop-blur-sm z-30">
-          <span className="font-semibold text-sm">09:41</span>
-          <div className="flex gap-1.5 items-center">
-            <div className="w-5 h-2.5 rounded-sm border border-black/30 relative">
-              <div className="absolute right-[-2px] top-1/2 -translate-y-1/2 w-0.5 h-1 bg-black/30 rounded-full" />
-              <div className="h-full bg-black rounded-[1px] m-[1px] w-[80%]" />
-            </div>
-          </div>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: 40, padding: '16px 0' }}>
+      {/* Scaled device wrapper */}
+      <div style={{ width: DEVICE_W * scale, height: DEVICE_H * scale, flexShrink: 0, position: 'relative' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, transformOrigin: 'top left', transform: `scale(${scale})` }}>
+          <AndroidDevice width={DEVICE_W} height={DEVICE_H} dark={tweaks.darkNav}>
+            {authScreen !== 'app' ? (
+              authContent
+            ) : (
+              <div style={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
+                {renderContent()}
+
+                {!recipe && !showAddRecipe && (
+                  <BottomNav active={tab} onChange={handleTabChange} accent={accent} accentLight={accentLight} />
+                )}
+
+                {showTelegram && (
+                  <TelegramImportModal
+                    onApprove={() => setShowTelegram(false)}
+                    onDiscard={() => setShowTelegram(false)}
+                    accent={accent}
+                  />
+                )}
+
+                {showEditProfile && (
+                  <EditProfileModal
+                    profile={profile}
+                    onSave={handleSaveProfile}
+                    onClose={() => setShowEditProfile(false)}
+                    accent={accent}
+                    accentLight={accentLight}
+                  />
+                )}
+              </div>
+            )}
+          </AndroidDevice>
         </div>
-
-        <div className="flex-1 overflow-y-auto">
-          <AnimatePresence mode="wait">
-            {currentScreen === 'signup' && (
-               <motion.div
-                key="signup"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 1.05 }}
-              >
-                <SignUpView onBack={() => setCurrentScreen('main')} />
-              </motion.div>
-            )}
-
-            {activeTab === 'profile' && currentScreen !== 'signup' && (
-              <motion.div
-                key="profile"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-              >
-                <ProfileView onEdit={() => setCurrentScreen('signup')} />
-              </motion.div>
-            )}
-
-            {currentScreen === 'main' && activeTab !== 'profile' && (
-              <motion.div
-                key="home"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-              >
-                <HomeView 
-                  onSeeAll={() => setCurrentScreen('all-recipes')} 
-                  onRecipeClick={navigateDetail} 
-                />
-              </motion.div>
-            )}
-
-            {currentScreen === 'all-recipes' && (
-              <motion.div
-                key="all-recipes"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-              >
-                <AllRecipesView 
-                  onBack={() => setCurrentScreen('main')} 
-                  onRecipeClick={navigateDetail}
-                />
-              </motion.div>
-            )}
-
-            {currentScreen === 'detail' && selectedRecipe && (
-              <motion.div
-                key="detail"
-                initial={{ opacity: 0, y: 100 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 100 }}
-                className="fixed inset-0 z-50 bg-white max-w-[430px] mx-auto"
-              >
-                <RecipeDetailView 
-                  recipe={selectedRecipe} 
-                  onBack={() => setCurrentScreen('all-recipes')} 
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {currentScreen !== 'detail' && currentScreen !== 'signup' && (
-          <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />
-        )}
-
-        <TelegramImportModal 
-          isOpen={showTelegramImport} 
-          onClose={() => setShowTelegramImport(false)} 
-          recipe={RECIPES[3]}
-        />
       </div>
+
+      {/* Tweaks panel */}
+      <TweaksPanel title="Savorly Tweaks">
+        <TweakSection label="Color Theme" />
+        <TweakRadio
+          label="Palette"
+          value={tweaks.theme}
+          options={['sage', 'forest', 'terracotta']}
+          onChange={(v) => setTweak('theme', v)}
+        />
+        <TweakSection label="Card Style" />
+        <TweakSlider
+          label="Card radius"
+          value={tweaks.cardRadius}
+          min={0} max={24} step={2} unit="px"
+          onChange={(v) => setTweak('cardRadius', v)}
+        />
+        <TweakToggle
+          label="Dark status bar"
+          value={tweaks.darkNav}
+          onChange={(v) => setTweak('darkNav', v)}
+        />
+      </TweaksPanel>
     </div>
   );
 }

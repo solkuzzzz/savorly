@@ -1,95 +1,109 @@
-import React from 'react';
-import { Search, Bell, Heart } from 'lucide-react';
+import React, { useState } from 'react';
+import PropTypes from 'prop-types';
+import { Stars } from '../components/Shared';
 import { CATEGORIES, RECIPES } from '../data';
+import { useDebounce } from '../hooks/useDebounce';
 
-export const HomeView = ({ onSeeAll, onRecipeClick }) => {
+export function HomeView({ onRecipe, onNavToRecipes, savedIds, onToggleSave, accent, accentLight, accentMid }) {
+  const [query, setQuery] = useState('');
+  const debounced = useDebounce(query, 300);
+  const trending = RECIPES.filter((r) => r.trending);
+
+  const handleSearch = (q) => {
+    setQuery(q);
+    if (q.trim()) onNavToRecipes(q.trim(), 'all');
+  };
+
+  const cats = CATEGORIES.map((c) => ({
+    ...c,
+    bg: c.bg === '__ACCENT__' ? accent : c.bg,
+  }));
+
   return (
-    <div className="px-6 py-6 space-y-8 pb-32">
+    <div style={{ height: '100%', overflowY: 'auto', background: '#fff', paddingBottom: 72 }}>
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-3">
-          <img 
-            src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=100" 
-            alt="User" 
-            className="w-12 h-12 rounded-full object-cover ring-2 ring-sage-100"
-          />
+      <div style={{ padding: '10px 20px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{
+            width: 40, height: 40, borderRadius: 20,
+            background: accentMid, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            overflow: 'hidden', fontSize: 22,
+          }}>👩</div>
           <div>
-            <p className="text-gray-400 text-sm">Hello,</p>
-            <h1 className="text-xl font-bold text-slate-800">Samantha</h1>
+            <div style={{ fontSize: 11, color: '#AAA', fontWeight: 500 }}>Hello,</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#1A1A1A' }}>Samantha 👋</div>
           </div>
         </div>
-        <button className="p-2.5 bg-white border border-gray-100 rounded-xl ios-shadow text-slate-600">
-          <Bell size={20} />
-        </button>
+        <div style={{
+          width: 38, height: 38, borderRadius: 12,
+          background: accentLight, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 17,
+        }}>🔔</div>
       </div>
 
-      {/* Hero Text */}
-      <div className="space-y-1">
-        <h2 className="text-3xl font-bold leading-tight">What's cooking today?</h2>
+      {/* Heading */}
+      <div style={{ padding: '14px 20px 0', fontSize: 22, fontWeight: 800, color: '#1A1A1A', lineHeight: 1.25 }}>
+        What's cooking<br />today? 🍴
       </div>
 
-      {/* Search Bar */}
-      <div className="relative group">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-sage-500 transition-colors" size={18} />
-        <input 
-          type="text" 
-          placeholder="Search recipes..." 
-          className="w-full h-12 bg-soft-gray rounded-xl pl-11 pr-4 text-slate-800 focus:outline-none transition-all placeholder:text-gray-400 text-xs"
-        />
-      </div>
-
-      {/* Category Grid */}
-      <div className="grid grid-cols-4 gap-3">
-        {CATEGORIES.map((cat) => (
-          <button 
-            key={cat.id}
-            onClick={onSeeAll}
-            className="flex flex-col items-center gap-1.5 group"
-          >
-            <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-xl transition-all duration-300 ${
-              cat.label === 'More' 
-                ? 'bg-sage-500 text-white' 
-                : 'bg-white border border-gray-50 ios-shadow group-hover:bg-gray-50'
-            }`}>
-              {cat.icon === '⬛' ? (
-                 <div className="grid grid-cols-2 gap-0.5">
-                    {[1,2,3,4].map(i => <div key={i} className="w-1 h-1 bg-white rounded-full" />)}
-                 </div>
-              ) : cat.icon}
-            </div>
-            <span className="text-[10px] font-medium text-gray-500">{cat.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Trending Section */}
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-bold">Trending Recipe</h3>
-          <button onClick={onSeeAll} className="text-sage-500 font-semibold text-sm">See all</button>
+      {/* Search */}
+      <div style={{ padding: '14px 20px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#F5F5F5', borderRadius: 14, padding: '10px 14px' }}>
+          <span style={{ color: '#BBB', fontSize: 15 }}>🔍</span>
+          <input
+            value={query}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder="Search here"
+            style={{ border: 'none', background: 'transparent', fontSize: 14, color: '#333', outline: 'none', flex: 1 }}
+          />
         </div>
-        
-        <div className="flex gap-4 overflow-x-auto pb-4 -mx-6 px-6 no-scrollbar">
-          {RECIPES.slice(0, 3).map((recipe) => (
-            <div 
-              key={recipe.id}
-              onClick={() => onRecipeClick(recipe)}
-              className="min-w-[280px] h-[360px] relative rounded-3xl overflow-hidden ios-shadow group cursor-pointer"
-            >
-              <img 
-                src={recipe.image} 
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                alt={recipe.title}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-              
-              <button className="absolute top-4 right-4 w-10 h-10 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-white hover:bg-white hover:text-red-500 transition-all">
-                <Heart size={20} fill={recipe.isFavorite ? "currentColor" : "none"} />
-              </button>
+      </div>
 
-              <div className="absolute bottom-6 left-6 right-6">
-                <h4 className="text-white text-xl font-bold mb-1">{recipe.title}</h4>
-                <p className="text-white/70 text-sm">by {recipe.author}</p>
+      {/* Categories */}
+      <div style={{ padding: '18px 20px 0' }}>
+        <div style={{ fontSize: 16, fontWeight: 800, color: '#1A1A1A', marginBottom: 12 }}>Categories</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+          {cats.map((cat) => (
+            <div
+              key={cat.id}
+              onClick={() => onNavToRecipes('', cat.id === 'more' ? 'all' : cat.id)}
+              style={{
+                background: cat.bg, borderRadius: 14, padding: '12px 4px',
+                textAlign: 'center', cursor: 'pointer',
+              }}
+            >
+              <div style={{ fontSize: 22, marginBottom: 4 }}>{cat.icon}</div>
+              <div style={{ fontSize: 10, fontWeight: 600, color: cat.dark ? '#fff' : '#444', lineHeight: 1 }}>{cat.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Trending */}
+      <div style={{ padding: '20px 20px 0' }}>
+        <div style={{ fontSize: 16, fontWeight: 800, color: '#1A1A1A', marginBottom: 12 }}>Trending Recipe</div>
+        <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 6 }}>
+          {trending.map((r) => (
+            <div
+              key={r.id}
+              onClick={() => onRecipe(r)}
+              style={{
+                minWidth: 155, height: 195, borderRadius: 18, overflow: 'hidden',
+                position: 'relative', cursor: 'pointer', flexShrink: 0, background: r.thumbBg,
+              }}
+            >
+              <img src={r.img} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 55%)' }} />
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleSave(r.id); }}
+                style={{
+                  position: 'absolute', top: 10, right: 10, width: 30, height: 30,
+                  borderRadius: 15, background: '#fff', border: 'none', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13,
+                }}
+              >{savedIds.has(r.id) ? '❤️' : '🤍'}</button>
+              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '0 12px 12px' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', lineHeight: 1.3 }}>{r.name}</div>
+                <Stars rating={r.rating} />
               </div>
             </div>
           ))}
@@ -97,4 +111,14 @@ export const HomeView = ({ onSeeAll, onRecipeClick }) => {
       </div>
     </div>
   );
+}
+
+HomeView.propTypes = {
+  onRecipe: PropTypes.func.isRequired,
+  onNavToRecipes: PropTypes.func.isRequired,
+  savedIds: PropTypes.instanceOf(Set).isRequired,
+  onToggleSave: PropTypes.func.isRequired,
+  accent: PropTypes.string.isRequired,
+  accentLight: PropTypes.string.isRequired,
+  accentMid: PropTypes.string.isRequired,
 };

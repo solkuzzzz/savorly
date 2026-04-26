@@ -1,114 +1,162 @@
-import React from 'react';
-import { ChevronLeft, Heart, Clock, Gauge, Users, Star } from 'lucide-react';
+import React, { useState } from 'react';
+import PropTypes from 'prop-types';
+import { Stars, Tag } from '../components/Shared';
 
-export const RecipeDetailView = ({ recipe, onBack }) => {
+const DIFF_COLOR = { Easy: '#28A745', Medium: '#FD9A00', Hard: '#E53935' };
+
+export function RecipeDetailView({ recipe, onBack, savedIds, onToggleSave, accent }) {
+  const [ratedStars, setRatedStars] = useState(null);
+  const [showRate, setShowRate] = useState(false);
+  const [hoverStar, setHoverStar] = useState(null);
+  const isSaved = savedIds.has(recipe.id);
+
+  const displayRating = ratedStars
+    ? ((recipe.rating * 4 + ratedStars) / 5)
+    : recipe.rating;
+
   return (
-    <div className="h-full bg-white flex flex-col overflow-y-auto">
-      {/* Hero Section */}
-      <div className="relative h-[45vh] shrink-0">
-        <img 
-          src={recipe.image} 
-          alt={recipe.title}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-transparent" />
-        
-        {/* Top Controls */}
-        <div className="absolute top-12 left-6 right-6 flex justify-between items-center">
-          <button 
-            onClick={onBack}
-            className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white"
-          >
-            <ChevronLeft size={24} />
-          </button>
-          <button className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-red-500 shadow-lg">
-            <Heart size={20} fill="currentColor" />
-          </button>
-        </div>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff', position: 'relative' }}>
+      {/* Hero */}
+      <div style={{ position: 'relative', height: 230, background: recipe.thumbBg, flexShrink: 0 }}>
+        <img src={recipe.img} alt={recipe.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 50%)' }} />
+        <button onClick={onBack} style={{
+          position: 'absolute', top: 14, left: 16, width: 36, height: 36,
+          borderRadius: 11, background: 'rgba(255,255,255,0.92)', border: 'none',
+          cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>‹</button>
+        <button onClick={() => onToggleSave(recipe.id)} style={{
+          position: 'absolute', top: 14, right: 16, width: 36, height: 36,
+          borderRadius: 11, background: 'rgba(255,255,255,0.92)', border: 'none',
+          cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>{isSaved ? '❤️' : '🤍'}</button>
       </div>
 
-      {/* Content */}
-      <div className="flex-1 bg-white -mt-10 rounded-t-[40px] px-8 pt-10 pb-32 relative z-10 space-y-8">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-slate-800 leading-tight">{recipe.title}</h1>
-          <p className="text-gray-500 text-sm leading-relaxed">{recipe.description}</p>
+      {/* Scrollable content */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '18px 20px 90px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+          <div style={{ fontSize: 21, fontWeight: 800, color: '#1A1A1A', flex: 1, lineHeight: 1.2, paddingRight: 10 }}>{recipe.name}</div>
+          <Stars rating={displayRating} />
         </div>
+        <div style={{ fontSize: 13, color: '#888', lineHeight: 1.65, marginBottom: 18 }}>{recipe.description}</div>
 
-        {/* Stats Grid */}
-        <div className="flex justify-between items-center py-6 border-y border-gray-100">
-          <div className="flex flex-col items-center gap-2">
-             <div className="w-12 h-12 rounded-2xl bg-sage-50 text-sage-500 flex items-center justify-center">
-                <Clock size={22} />
-             </div>
-             <div className="text-center">
-               <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Time</p>
-               <p className="text-sm font-bold">{recipe.time} mins</p>
-             </div>
-          </div>
-          <div className="w-px h-10 bg-gray-100" />
-          <div className="flex flex-col items-center gap-2">
-             <div className="w-12 h-12 rounded-2xl bg-orange-50 text-orange-500 flex items-center justify-center">
-                <Gauge size={22} />
-             </div>
-             <div className="text-center">
-               <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Difficulty</p>
-               <p className="text-sm font-bold">{recipe.difficulty}</p>
-             </div>
-          </div>
-          <div className="w-px h-10 bg-gray-100" />
-          <div className="flex flex-col items-center gap-2">
-             <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center">
-                <Users size={22} />
-             </div>
-             <div className="text-center">
-               <p className="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Servings</p>
-               <p className="text-sm font-bold">{recipe.servings} people</p>
-             </div>
-          </div>
+        {/* Stats */}
+        <div style={{ display: 'flex', gap: 10, marginBottom: 22 }}>
+          {[
+            { emoji: '⏱', top: 'Cooking time', val: `${recipe.time} min` },
+            { emoji: '👨‍🍳', top: 'Difficulty', val: recipe.difficulty },
+            { emoji: '🍽', top: 'Servings', val: `${recipe.servings} ppl` },
+          ].map((s) => (
+            <div key={s.top} style={{ flex: 1, background: '#F8F8F8', borderRadius: 14, padding: '11px 6px', textAlign: 'center' }}>
+              <div style={{ fontSize: 18, marginBottom: 3 }}>{s.emoji}</div>
+              <div style={{ fontSize: 9, color: '#BBB', marginBottom: 2, textTransform: 'uppercase', letterSpacing: 0.4 }}>{s.top}</div>
+              <div style={{
+                fontSize: 12, fontWeight: 700,
+                color: s.top === 'Difficulty' ? DIFF_COLOR[recipe.difficulty] : '#1A1A1A',
+              }}>{s.val}</div>
+            </div>
+          ))}
         </div>
 
         {/* Ingredients */}
-        <div className="space-y-4">
-          <div className="flex justify-between items-end">
-            <h3 className="text-xl font-bold">Ingredients ({recipe.ingredients.length})</h3>
-          </div>
-          
-          <div className="space-y-3">
-            {recipe.ingredients.map((ing, idx) => (
-              <div 
-                key={idx}
-                className="flex items-center gap-4 p-3 bg-gray-50 rounded-2xl border border-transparent hover:border-sage-100 transition-colors"
-              >
-                <img 
-                  src={ing.image} 
-                  className="w-14 h-14 rounded-xl object-cover" 
-                  alt={ing.name}
-                />
-                <div className="flex-1">
-                  <h4 className="font-bold text-sm text-slate-800">{ing.name}</h4>
-                  <p className="text-xs text-gray-400 mt-0.5">{ing.weight}</p>
-                </div>
-                <div className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${
-                  ing.tag === 'Protein' ? 'bg-orange-100 text-orange-600' :
-                  ing.tag === 'Fiber' ? 'bg-green-100 text-green-600' :
-                  ing.tag === 'Fat' ? 'bg-yellow-100 text-yellow-600' :
-                  'bg-blue-100 text-blue-600'
-                }`}>
-                  {ing.tag}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div style={{ fontSize: 15, fontWeight: 800, color: '#1A1A1A', marginBottom: 12 }}>
+          Ingredients ({recipe.ingredients.length})
         </div>
-
-        {/* Rate Button */}
-        <div className="fixed bottom-0 left-0 right-0 p-8 pt-4 bg-gradient-to-t from-white via-white to-transparent max-w-[430px] mx-auto z-20">
-          <button className="w-full h-16 bg-slate-900 text-white rounded-2xl font-bold flex items-center justify-center gap-2 ios-shadow hover:bg-slate-800 transition-colors">
-            <Star size={20} className="text-yellow-400 fill-yellow-400" />
-            Rate Recipe
-          </button>
-        </div>
+        {recipe.ingredients.map((ing, i) => (
+          <div key={i} style={{
+            display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0',
+            borderBottom: i < recipe.ingredients.length - 1 ? '1px solid #F2F2F2' : 'none',
+          }}>
+            <div style={{
+              width: 42, height: 42, borderRadius: 12, background: recipe.thumbBg,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 18, flexShrink: 0,
+            }}>🥘</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#1A1A1A' }}>{ing.name}</div>
+              <div style={{ fontSize: 11, color: '#AAA', marginTop: 1 }}>{ing.amount}</div>
+            </div>
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 100 }}>
+              {ing.tags.map((t) => <Tag key={t} label={t} />)}
+            </div>
+          </div>
+        ))}
       </div>
+
+      {/* Rate CTA */}
+      <div style={{
+        position: 'absolute', bottom: 0, left: 0, right: 0,
+        padding: '10px 20px 14px', background: '#fff',
+        borderTop: '1px solid #F0F0F0',
+      }}>
+        <button onClick={() => setShowRate(true)} style={{
+          width: '100%', background: '#1A1A1A', color: '#fff', border: 'none',
+          borderRadius: 15, padding: '14px 0', fontSize: 15, fontWeight: 700,
+          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+        }}>
+          ⭐ {ratedStars ? `Rated ${ratedStars}/5 — change?` : 'Rate Recipe'}
+        </button>
+      </div>
+
+      {/* Rate modal */}
+      {showRate && (
+        <div
+          onClick={() => setShowRate(false)}
+          style={{
+            position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)',
+            display: 'flex', alignItems: 'flex-end', zIndex: 20,
+            animation: 'fadeIn 0.2s ease',
+          }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{
+            width: '100%', background: '#fff', borderRadius: '22px 22px 0 0',
+            padding: '20px 24px 30px', animation: 'slideUp 0.25s ease',
+          }}>
+            <div style={{ width: 36, height: 4, background: '#E0E0E0', borderRadius: 2, margin: '0 auto 18px' }} />
+            <div style={{ fontSize: 17, fontWeight: 800, textAlign: 'center', marginBottom: 6 }}>Rate this recipe</div>
+            <div style={{ fontSize: 13, color: '#AAA', textAlign: 'center', marginBottom: 20 }}>{recipe.name}</div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 20 }}>
+              {[1, 2, 3, 4, 5].map((s) => (
+                <span
+                  key={s}
+                  onMouseEnter={() => setHoverStar(s)}
+                  onMouseLeave={() => setHoverStar(null)}
+                  onClick={() => { setRatedStars(s); setTimeout(() => setShowRate(false), 500); }}
+                  style={{
+                    fontSize: 34, cursor: 'pointer',
+                    opacity: (hoverStar || ratedStars || 0) >= s ? 1 : 0.25,
+                    transition: 'opacity 0.1s',
+                  }}
+                >⭐</span>
+              ))}
+            </div>
+            <div style={{ fontSize: 12, color: '#CCC', textAlign: 'center' }}>Tap a star to submit your rating</div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+RecipeDetailView.propTypes = {
+  recipe: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    name: PropTypes.string.isRequired,
+    img: PropTypes.string.isRequired,
+    thumbBg: PropTypes.string.isRequired,
+    description: PropTypes.string.isRequired,
+    time: PropTypes.number.isRequired,
+    difficulty: PropTypes.string.isRequired,
+    servings: PropTypes.number.isRequired,
+    rating: PropTypes.number.isRequired,
+    ingredients: PropTypes.arrayOf(PropTypes.shape({
+      name: PropTypes.string.isRequired,
+      amount: PropTypes.string.isRequired,
+      tags: PropTypes.arrayOf(PropTypes.string).isRequired,
+    })).isRequired,
+  }).isRequired,
+  onBack: PropTypes.func.isRequired,
+  savedIds: PropTypes.instanceOf(Set).isRequired,
+  onToggleSave: PropTypes.func.isRequired,
+  accent: PropTypes.string.isRequired,
 };

@@ -1,80 +1,111 @@
-import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Search, Clock, Star } from 'lucide-react';
-import { RECIPES } from '../data';
+import React, { useState, useMemo } from 'react';
+import PropTypes from 'prop-types';
+import { Stars } from '../components/Shared';
+import { CATEGORIES, RECIPES } from '../data';
+import { useDebounce } from '../hooks/useDebounce';
 
-export const AllRecipesView = ({ onBack, onRecipeClick }) => {
-  const [activeFilter, setActiveFilter] = useState('Breakfast');
-  const filters = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert'];
+export function AllRecipesView({ onRecipe, savedIds, onToggleSave, initialCategory = 'all', initialQuery = '', accent, accentLight }) {
+  const [activeTab, setActiveTab] = useState(initialCategory);
+  const [query, setQuery] = useState(initialQuery);
+  const debounced = useDebounce(query, 300);
+
+  const tabs = [{ id: 'all', label: 'All' }, ...CATEGORIES.slice(0, 7)];
+
+  const filtered = useMemo(() => RECIPES.filter((r) => {
+    const matchCat = activeTab === 'all' || r.category === activeTab;
+    const matchQ = !debounced || r.name.toLowerCase().includes(debounced.toLowerCase());
+    return matchCat && matchQ;
+  }), [activeTab, debounced]);
 
   return (
-    <div className="flex flex-col h-full bg-white">
-      {/* Header */}
-      <div className="px-6 py-4 flex items-center gap-4 border-b border-gray-50 flex-none">
-        <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors">
-          <ChevronLeft size={24} />
-        </button>
-        <h1 className="text-xl font-bold flex-1 text-center pr-10 text-slate-800">All recipes</h1>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff' }}>
+      <div style={{ padding: '12px 20px 0', fontSize: 20, fontWeight: 800, color: '#1A1A1A', flexShrink: 0 }}>All Recipes</div>
+
+      {/* Search */}
+      <div style={{ padding: '10px 20px 0', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#F5F5F5', borderRadius: 12, padding: '9px 14px' }}>
+          <span style={{ color: '#BBB', fontSize: 14 }}>🔍</span>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search here"
+            style={{ border: 'none', background: 'transparent', fontSize: 13, color: '#333', outline: 'none', flex: 1 }}
+          />
+          {query && (
+            <span onClick={() => setQuery('')} style={{ color: '#BBB', cursor: 'pointer', fontSize: 16 }}>×</span>
+          )}
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-24 space-y-6">
-        {/* Search */}
-        <div className="relative mt-6">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-          <input 
-            type="text" 
-            placeholder="Search here..." 
-            className="w-full h-10 bg-soft-gray rounded-xl pl-11 pr-4 text-slate-800 focus:outline-none placeholder:text-gray-400 text-xs"
-          />
-        </div>
+      {/* Category pills */}
+      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '10px 20px 0', flexShrink: 0 }}>
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setActiveTab(t.id)}
+            style={{
+              flexShrink: 0, padding: '6px 15px', borderRadius: 20,
+              fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer',
+              background: activeTab === t.id ? '#1A1A1A' : '#F0F0F0',
+              color: activeTab === t.id ? '#fff' : '#666',
+              transition: 'background 0.15s, color 0.15s',
+            }}
+          >{t.label}</button>
+        ))}
+      </div>
 
-        {/* Filters */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar py-2 -mx-6 px-6">
-          {filters.map((f) => (
-            <button
-              key={f}
-              onClick={() => setActiveFilter(f)}
-              className={`px-4 py-1.5 rounded-full text-[10px] font-bold transition-all whitespace-nowrap uppercase tracking-wider ${
-                activeFilter === f 
-                  ? 'bg-sage-500 text-white shadow-sm' 
-                  : 'bg-gray-100 text-gray-400 border border-transparent'
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-
-        {/* Recipe List */}
-        <div className="space-y-4">
-          {RECIPES.map((recipe) => (
-            <button
-              key={recipe.id}
-              onClick={() => onRecipeClick(recipe)}
-              className="w-full flex items-center gap-4 p-3 bg-white hover:bg-gray-50 transition-colors group relative border-b border-gray-50 last:border-0"
-            >
-              <img 
-                src={recipe.image} 
-                alt={recipe.title}
-                className="w-20 h-20 rounded-2xl object-cover shrink-0"
-              />
-              <div className="flex-1 text-left min-w-0">
-                <h3 className="font-bold text-slate-800 truncate mb-1">{recipe.title}</h3>
-                <div className="flex items-center gap-3 text-gray-400 text-xs">
-                  <span className="flex items-center gap-1">
-                    <Clock size={12} className="text-sage-500" />
-                    {recipe.time} mins
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Star size={12} className="text-yellow-400 fill-yellow-400" />
-                    {recipe.rating}
-                  </span>
-                </div>
+      {/* List */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '8px 20px 72px' }}>
+        {filtered.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '48px 0', color: '#BBB' }}>
+            <div style={{ fontSize: 36, marginBottom: 10 }}>🥺</div>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>No recipes found</div>
+          </div>
+        )}
+        {filtered.map((r, i) => (
+          <div
+            key={r.id}
+            onClick={() => onRecipe(r)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 14,
+              padding: '11px 0',
+              borderBottom: i < filtered.length - 1 ? '1px solid #F2F2F2' : 'none',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ width: 54, height: 54, borderRadius: 14, background: r.thumbBg, overflow: 'hidden', flexShrink: 0 }}>
+              <img src={r.img} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#1A1A1A', marginBottom: 3 }}>{r.name}</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: '#999' }}>
+                <span>⏱ {r.time} min</span>
+                <Stars rating={r.rating} />
+                {r.fromTelegram && (
+                  <span style={{ background: '#E4F0FB', color: '#1565C0', fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 6 }}>✈ TG</span>
+                )}
               </div>
-              <ChevronRight size={20} className="text-gray-300 group-hover:text-sage-500 transition-colors" />
+            </div>
+            <button
+              onClick={(e) => { e.stopPropagation(); onToggleSave(r.id); }}
+              style={{ background: 'none', border: 'none', fontSize: 17, cursor: 'pointer', padding: '0 4px' }}
+            >
+              {savedIds.has(r.id) ? '❤️' : '🤍'}
             </button>
-          ))}
-        </div>
+            <span style={{ color: '#CCC', fontSize: 20, lineHeight: 1 }}>›</span>
+          </div>
+        ))}
       </div>
     </div>
   );
+}
+
+AllRecipesView.propTypes = {
+  onRecipe: PropTypes.func.isRequired,
+  savedIds: PropTypes.instanceOf(Set).isRequired,
+  onToggleSave: PropTypes.func.isRequired,
+  initialCategory: PropTypes.string,
+  initialQuery: PropTypes.string,
+  accent: PropTypes.string.isRequired,
+  accentLight: PropTypes.string.isRequired,
 };
