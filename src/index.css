@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", sans-serif;
+  
+  --color-sage-50: #f4f6f1;
+  --color-sage-100: #e7eadf;
+  --color-sage-200: #ced6bc;
+  --color-sage-300: #b0bc94;
+  --color-sage-400: #93a270;
+  --color-sage-500: #7D9C3B; /* Primary Accent from theme */
+  --color-sage-600: #627b2d;
+  --color-sage-700: #4a5c24;
+  
+  --color-theme-bg: #F0F2F5;
+  --color-soft-gray: #F5F5F5;
+  
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
+}
+
+@layer base {
+  body {
+    @apply bg-theme-bg text-slate-900 font-sans antialiased;
+  }
+}
+
+.ios-shadow {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+}
+
+.glass-nav {
+  @apply bg-white border-t border-[#EEE];
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
