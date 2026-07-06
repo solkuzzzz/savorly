@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
+import { motion } from 'motion/react';
 import { Stars } from '../components/Shared';
 import { RECIPES } from '../data';
 
@@ -14,7 +15,13 @@ export function ProfileView({ savedIds, onRecipe, onShowTelegram, onEditProfile,
   const currentRecipes = tabData[activeTab] ?? [];
 
   return (
-    <div style={{ height: '100%', overflowY: 'auto', background: '#fff', paddingBottom: 72 }}>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      style={{ height: '100%', overflowY: 'auto', background: '#fff', paddingBottom: 72 }}
+    >
       {/* Profile hero */}
       <div style={{ background: accentLight, padding: '18px 20px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
@@ -95,10 +102,14 @@ export function ProfileView({ savedIds, onRecipe, onShowTelegram, onEditProfile,
               : 'No recipes added yet'}
           </div>
         ) : currentRecipes.map((r) => (
-          <div key={r.id} onClick={() => onRecipe(r)} style={{
-            borderRadius: 16, overflow: 'hidden', background: r.thumbBg,
-            cursor: 'pointer', position: 'relative',
-          }}>
+          <motion.div
+            key={r.id}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+            onClick={() => onRecipe(r)}
+            style={{ borderRadius: 16, overflow: 'hidden', background: r.thumbBg, cursor: 'pointer', position: 'relative' }}
+          >
             <div style={{ height: 110, overflow: 'hidden' }}>
               <img src={r.img} alt={r.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
@@ -114,10 +125,10 @@ export function ProfileView({ savedIds, onRecipe, onShowTelegram, onEditProfile,
                 ⏱ {r.time} min · <span style={{ color: '#F5A623' }}>★</span> {r.rating ?? '—'}
               </div>
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
 

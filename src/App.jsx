@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence } from 'motion/react';
 
 import { AndroidDevice } from './components/AndroidFrame';
 import { TweaksPanel, TweakSection, TweakSlider, TweakToggle, TweakRadio, useTweaks } from './components/TweaksPanel';
@@ -97,6 +98,7 @@ export default function App() {
     if (showAddRecipe) {
       return (
         <AddRecipeView
+          key="add"
           onBack={() => setShowAddRecipe(false)}
           onAdd={handleAddRecipe}
           {...themeProps}
@@ -106,6 +108,7 @@ export default function App() {
     if (recipe) {
       return (
         <RecipeDetailView
+          key={`recipe-${recipe.id}`}
           recipe={recipe}
           onBack={closeRecipe}
           savedIds={savedIds}
@@ -118,16 +121,19 @@ export default function App() {
       case 'home':
         return (
           <HomeView
+            key="home"
             onRecipe={openRecipe}
             onNavToRecipes={navToRecipes}
             savedIds={savedIds}
             onToggleSave={toggleSave}
+            profile={profile}
             {...themeProps}
           />
         );
       case 'favorites':
         return (
           <FavoritesView
+            key="favorites"
             savedIds={savedIds}
             onRecipe={openRecipe}
             onToggleSave={toggleSave}
@@ -136,6 +142,7 @@ export default function App() {
       case 'recipes':
         return (
           <AllRecipesView
+            key="recipes"
             onRecipe={openRecipe}
             savedIds={savedIds}
             onToggleSave={toggleSave}
@@ -147,6 +154,7 @@ export default function App() {
       case 'profile':
         return (
           <ProfileView
+            key="profile"
             savedIds={savedIds}
             onRecipe={openRecipe}
             onShowTelegram={() => setShowTelegram(true)}
@@ -176,7 +184,9 @@ export default function App() {
               authContent
             ) : (
               <div style={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
-                {renderContent()}
+                <AnimatePresence mode="wait">
+                  {renderContent()}
+                </AnimatePresence>
 
                 {!recipe && !showAddRecipe && (
                   <BottomNav active={tab} onChange={handleTabChange} accent={accent} accentLight={accentLight} />

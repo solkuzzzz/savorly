@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import PropTypes from 'prop-types';
+import { motion } from 'motion/react';
 import { Stars } from '../components/Shared';
 import { CATEGORIES, RECIPES } from '../data';
 import { useDebounce } from '../hooks/useDebounce';
@@ -18,7 +19,13 @@ export function AllRecipesView({ onRecipe, savedIds, onToggleSave, initialCatego
   }), [activeTab, debounced]);
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff' }}>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff' }}
+    >
       <div style={{ padding: '12px 20px 0', fontSize: 20, fontWeight: 800, color: '#1A1A1A', flexShrink: 0 }}>All Recipes</div>
 
       {/* Search */}
@@ -63,8 +70,9 @@ export function AllRecipesView({ onRecipe, savedIds, onToggleSave, initialCatego
           </div>
         )}
         {filtered.map((r, i) => (
-          <div
+          <motion.div
             key={r.id}
+            whileTap={{ scale: 0.98 }}
             onClick={() => onRecipe(r)}
             style={{
               display: 'flex', alignItems: 'center', gap: 14,
@@ -93,10 +101,10 @@ export function AllRecipesView({ onRecipe, savedIds, onToggleSave, initialCatego
               {savedIds.has(r.id) ? '❤️' : '🤍'}
             </button>
             <span style={{ color: '#CCC', fontSize: 20, lineHeight: 1 }}>›</span>
-          </div>
+          </motion.div>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
 

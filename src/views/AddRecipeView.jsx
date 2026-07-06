@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
+import { motion } from 'motion/react';
 import { BackBtn } from '../components/Shared';
 import { CATEGORIES } from '../data';
 
 const FOOD_EMOJIS = ['🍽️', '🥗', '🍜', '🍛', '🥘', '🍲', '🥩', '🍣', '🧆', '🍱', '🥙', '🫘'];
 
+/**
+ * @param {object} props
+ * @param {function} props.onBack
+ * @param {function} props.onAdd
+ * @param {string} props.accent
+ * @param {string} props.accentLight
+ */
 export function AddRecipeView({ onBack, onAdd, accent, accentLight }) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('dinner');
@@ -13,10 +21,12 @@ export function AddRecipeView({ onBack, onAdd, accent, accentLight }) {
   const [servings, setServings] = useState('');
   const [description, setDescription] = useState('');
   const [ingredients, setIngredients] = useState([{ name: '', amount: '' }]);
+  const [steps, setSteps] = useState(['']);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState({});
   const [photoEmoji, setPhotoEmoji] = useState('🍽️');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [activeSection, setActiveSection] = useState('ingredients');
 
   const validate = () => {
     const e = {};
@@ -40,6 +50,7 @@ export function AddRecipeView({ onBack, onAdd, accent, accentLight }) {
       thumbBg: accentLight,
       img: `https://picsum.photos/id/${Math.floor(Math.random() * 200) + 100}/400/300`,
       ingredients: ingredients.filter((i) => i.name.trim()).map((i) => ({ name: i.name, amount: i.amount, tags: [] })),
+      steps: steps.filter((s) => s.trim()),
       trending: false, fromTelegram: false,
     };
     setTimeout(() => { onAdd(newRecipe); }, 1000);
@@ -49,6 +60,10 @@ export function AddRecipeView({ onBack, onAdd, accent, accentLight }) {
     setIngredients((prev) => prev.map((item, idx) => idx === i ? { ...item, [field]: val } : item));
   };
 
+  const updateStep = (i, val) => {
+    setSteps((prev) => prev.map((s, idx) => idx === i ? val : s));
+  };
+
   const fieldStyle = (err) => ({
     width: '100%', padding: '10px 12px', border: `1.5px solid ${err ? '#E53935' : '#E5E5E5'}`,
     borderRadius: 11, fontSize: 13, outline: 'none', color: '#1A1A1A', background: '#FAFAFA',
@@ -56,18 +71,29 @@ export function AddRecipeView({ onBack, onAdd, accent, accentLight }) {
 
   if (submitted) {
     return (
-      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', gap: 12 }}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', gap: 12 }}
+      >
         <div style={{ fontSize: 60, marginBottom: 8 }}>🎉</div>
         <div style={{ fontSize: 20, fontWeight: 800, color: '#1A1A1A' }}>Recipe added!</div>
         <div style={{ fontSize: 14, color: '#999', textAlign: 'center', padding: '0 32px' }}>
           "{name}" has been added to your recipes.
         </div>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff' }}>
+    <motion.div
+      key="add"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 20 }}
+      transition={{ duration: 0.2 }}
+      style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff' }}
+    >
       {/* Header */}
       <div style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #F2F2F2', flexShrink: 0 }}>
         <BackBtn onBack={onBack} />
@@ -150,32 +176,87 @@ export function AddRecipeView({ onBack, onAdd, accent, accentLight }) {
           {errors.description && <div style={{ fontSize: 11, color: '#E53935', marginTop: 4 }}>{errors.description}</div>}
         </div>
 
-        {/* Ingredients */}
-        <div style={{ marginBottom: 8 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: '#1A1A1A', marginBottom: 10 }}>Ingredients</div>
-          {errors.ingredients && <div style={{ fontSize: 11, color: '#E53935', marginBottom: 8 }}>{errors.ingredients}</div>}
-          {ingredients.map((ing, i) => (
-            <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
-              <input value={ing.name} onChange={(e) => updateIngredient(i, 'name', e.target.value)}
-                placeholder="Ingredient" style={{ ...fieldStyle(false), flex: 2 }} />
-              <input value={ing.amount} onChange={(e) => updateIngredient(i, 'amount', e.target.value)}
-                placeholder="Amount" style={{ ...fieldStyle(false), flex: 1 }} />
-              {ingredients.length > 1 && (
-                <button onClick={() => setIngredients((prev) => prev.filter((_, idx) => idx !== i))} style={{
-                  width: 30, height: 30, borderRadius: 8, background: '#FFF0F0',
-                  border: 'none', color: '#E53935', cursor: 'pointer', fontSize: 16, flexShrink: 0,
-                }}>×</button>
-              )}
-            </div>
+        {/* Section switcher */}
+        <div style={{ display: 'flex', gap: 0, marginBottom: 14, background: '#F5F5F5', borderRadius: 12, padding: 4 }}>
+          {[
+            { id: 'ingredients', label: 'Ingredients' },
+            { id: 'steps', label: 'Steps' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveSection(tab.id)}
+              style={{
+                flex: 1, padding: '8px 0', border: 'none', borderRadius: 9,
+                fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                background: activeSection === tab.id ? '#fff' : 'transparent',
+                color: activeSection === tab.id ? '#1A1A1A' : '#AAA',
+                boxShadow: activeSection === tab.id ? '0 1px 6px rgba(0,0,0,0.08)' : 'none',
+                transition: 'background 0.15s, color 0.15s',
+              }}
+            >{tab.label}</button>
           ))}
-          <button onClick={() => setIngredients((prev) => [...prev, { name: '', amount: '' }])} style={{
-            display: 'flex', alignItems: 'center', gap: 6, background: accentLight,
-            border: 'none', borderRadius: 10, padding: '8px 14px', fontSize: 13,
-            fontWeight: 600, color: accent, cursor: 'pointer', marginTop: 4,
-          }}>+ Add ingredient</button>
         </div>
+
+        {/* Ingredients */}
+        {activeSection === 'ingredients' && (
+          <div style={{ marginBottom: 8 }}>
+            {errors.ingredients && <div style={{ fontSize: 11, color: '#E53935', marginBottom: 8 }}>{errors.ingredients}</div>}
+            {ingredients.map((ing, i) => (
+              <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
+                <input value={ing.name} onChange={(e) => updateIngredient(i, 'name', e.target.value)}
+                  placeholder="Ingredient" style={{ ...fieldStyle(false), flex: 2 }} />
+                <input value={ing.amount} onChange={(e) => updateIngredient(i, 'amount', e.target.value)}
+                  placeholder="Amount" style={{ ...fieldStyle(false), flex: 1 }} />
+                {ingredients.length > 1 && (
+                  <button onClick={() => setIngredients((prev) => prev.filter((_, idx) => idx !== i))} style={{
+                    width: 30, height: 30, borderRadius: 8, background: '#FFF0F0',
+                    border: 'none', color: '#E53935', cursor: 'pointer', fontSize: 16, flexShrink: 0,
+                  }}>×</button>
+                )}
+              </div>
+            ))}
+            <button onClick={() => setIngredients((prev) => [...prev, { name: '', amount: '' }])} style={{
+              display: 'flex', alignItems: 'center', gap: 6, background: accentLight,
+              border: 'none', borderRadius: 10, padding: '8px 14px', fontSize: 13,
+              fontWeight: 600, color: accent, cursor: 'pointer', marginTop: 4,
+            }}>+ Add ingredient</button>
+          </div>
+        )}
+
+        {/* Steps */}
+        {activeSection === 'steps' && (
+          <div style={{ marginBottom: 8 }}>
+            {steps.map((step, i) => (
+              <div key={i} style={{ display: 'flex', gap: 10, marginBottom: 10, alignItems: 'flex-start' }}>
+                <div style={{
+                  width: 26, height: 26, borderRadius: 13, background: accent,
+                  color: '#fff', fontSize: 11, fontWeight: 800,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 8,
+                }}>{i + 1}</div>
+                <textarea
+                  value={step}
+                  onChange={(e) => updateStep(i, e.target.value)}
+                  placeholder={`Step ${i + 1}…`}
+                  rows={2}
+                  style={{ ...fieldStyle(false), flex: 1, resize: 'none', lineHeight: 1.5 }}
+                />
+                {steps.length > 1 && (
+                  <button onClick={() => setSteps((prev) => prev.filter((_, idx) => idx !== i))} style={{
+                    width: 30, height: 30, borderRadius: 8, background: '#FFF0F0',
+                    border: 'none', color: '#E53935', cursor: 'pointer', fontSize: 16, flexShrink: 0, marginTop: 6,
+                  }}>×</button>
+                )}
+              </div>
+            ))}
+            <button onClick={() => setSteps((prev) => [...prev, ''])} style={{
+              display: 'flex', alignItems: 'center', gap: 6, background: accentLight,
+              border: 'none', borderRadius: 10, padding: '8px 14px', fontSize: 13,
+              fontWeight: 600, color: accent, cursor: 'pointer', marginTop: 4,
+            }}>+ Add step</button>
+          </div>
+        )}
       </div>
-    </div>
+    </motion.div>
   );
 }
 

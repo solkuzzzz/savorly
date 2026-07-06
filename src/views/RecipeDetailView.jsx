@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
+import { motion, AnimatePresence } from 'motion/react';
 import { Stars, Tag } from '../components/Shared';
 
 const DIFF_COLOR = { Easy: '#28A745', Medium: '#FD9A00', Hard: '#E53935' };
 
 export function RecipeDetailView({ recipe, onBack, savedIds, onToggleSave, accent }) {
+  const [activeSection, setActiveSection] = useState('ingredients');
   const [ratedStars, setRatedStars] = useState(null);
   const [showRate, setShowRate] = useState(false);
   const [hoverStar, setHoverStar] = useState(null);
@@ -15,21 +17,33 @@ export function RecipeDetailView({ recipe, onBack, savedIds, onToggleSave, accen
     : recipe.rating;
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff', position: 'relative' }}>
+    <motion.div
+      initial={{ opacity: 0, x: 40 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 40 }}
+      transition={{ duration: 0.22, ease: 'easeOut' }}
+      style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#fff', position: 'relative' }}
+    >
       {/* Hero */}
       <div style={{ position: 'relative', height: 230, background: recipe.thumbBg, flexShrink: 0 }}>
         <img src={recipe.img} alt={recipe.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 50%)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, transparent 55%)' }} />
         <button onClick={onBack} style={{
           position: 'absolute', top: 14, left: 16, width: 36, height: 36,
           borderRadius: 11, background: 'rgba(255,255,255,0.92)', border: 'none',
-          cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>‹</button>
         <button onClick={() => onToggleSave(recipe.id)} style={{
           position: 'absolute', top: 14, right: 16, width: 36, height: 36,
           borderRadius: 11, background: 'rgba(255,255,255,0.92)', border: 'none',
           cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>{isSaved ? '❤️' : '🤍'}</button>
+        {recipe.fromTelegram && (
+          <div style={{
+            position: 'absolute', bottom: 14, left: 16, background: '#2196F3',
+            color: '#fff', fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 8,
+          }}>✈ From Telegram</div>
+        )}
       </div>
 
       {/* Scrollable content */}
@@ -43,7 +57,7 @@ export function RecipeDetailView({ recipe, onBack, savedIds, onToggleSave, accen
         {/* Stats */}
         <div style={{ display: 'flex', gap: 10, marginBottom: 22 }}>
           {[
-            { emoji: '⏱', top: 'Cooking time', val: `${recipe.time} min` },
+            { emoji: '⏱', top: 'Time', val: `${recipe.time} min` },
             { emoji: '👨‍🍳', top: 'Difficulty', val: recipe.difficulty },
             { emoji: '🍽', top: 'Servings', val: `${recipe.servings} ppl` },
           ].map((s) => (
@@ -58,29 +72,83 @@ export function RecipeDetailView({ recipe, onBack, savedIds, onToggleSave, accen
           ))}
         </div>
 
-        {/* Ingredients */}
-        <div style={{ fontSize: 15, fontWeight: 800, color: '#1A1A1A', marginBottom: 12 }}>
-          Ingredients ({recipe.ingredients.length})
-        </div>
-        {recipe.ingredients.map((ing, i) => (
-          <div key={i} style={{
-            display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0',
-            borderBottom: i < recipe.ingredients.length - 1 ? '1px solid #F2F2F2' : 'none',
-          }}>
-            <div style={{
-              width: 42, height: 42, borderRadius: 12, background: recipe.thumbBg,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 18, flexShrink: 0,
-            }}>🥘</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#1A1A1A' }}>{ing.name}</div>
-              <div style={{ fontSize: 11, color: '#AAA', marginTop: 1 }}>{ing.amount}</div>
-            </div>
-            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 100 }}>
-              {ing.tags.map((t) => <Tag key={t} label={t} />)}
-            </div>
+        {/* Section tabs */}
+        {recipe.steps?.length > 0 && (
+          <div style={{ display: 'flex', gap: 0, marginBottom: 18, background: '#F5F5F5', borderRadius: 12, padding: 4 }}>
+            {[
+              { id: 'ingredients', label: `Ingredients (${recipe.ingredients.length})` },
+              { id: 'steps', label: `Steps (${recipe.steps.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveSection(tab.id)}
+                style={{
+                  flex: 1, padding: '8px 0', border: 'none', borderRadius: 9,
+                  fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                  background: activeSection === tab.id ? '#fff' : 'transparent',
+                  color: activeSection === tab.id ? '#1A1A1A' : '#AAA',
+                  boxShadow: activeSection === tab.id ? '0 1px 6px rgba(0,0,0,0.08)' : 'none',
+                  transition: 'background 0.15s, color 0.15s',
+                }}
+              >{tab.label}</button>
+            ))}
           </div>
-        ))}
+        )}
+
+        {/* Ingredients */}
+        <AnimatePresence mode="wait">
+          {activeSection === 'ingredients' && (
+            <motion.div
+              key="ingredients"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.15 }}
+            >
+              {recipe.ingredients.map((ing, i) => (
+                <div key={i} style={{
+                  display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0',
+                  borderBottom: i < recipe.ingredients.length - 1 ? '1px solid #F2F2F2' : 'none',
+                }}>
+                  <div style={{
+                    width: 42, height: 42, borderRadius: 12, background: recipe.thumbBg,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 18, flexShrink: 0,
+                  }}>🥘</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#1A1A1A' }}>{ing.name}</div>
+                    <div style={{ fontSize: 11, color: '#AAA', marginTop: 1 }}>{ing.amount}</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 100 }}>
+                    {ing.tags.map((t) => <Tag key={t} label={t} />)}
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          )}
+
+          {/* Steps */}
+          {activeSection === 'steps' && recipe.steps?.length > 0 && (
+            <motion.div
+              key="steps"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.15 }}
+            >
+              {recipe.steps.map((step, i) => (
+                <div key={i} style={{ display: 'flex', gap: 14, marginBottom: 16 }}>
+                  <div style={{
+                    width: 28, height: 28, borderRadius: 14, background: accent,
+                    color: '#fff', fontSize: 12, fontWeight: 800,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1,
+                  }}>{i + 1}</div>
+                  <div style={{ fontSize: 13, color: '#444', lineHeight: 1.65, paddingTop: 4 }}>{step}</div>
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Rate CTA */}
@@ -99,42 +167,53 @@ export function RecipeDetailView({ recipe, onBack, savedIds, onToggleSave, accen
       </div>
 
       {/* Rate modal */}
-      {showRate && (
-        <div
-          onClick={() => setShowRate(false)}
-          style={{
-            position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)',
-            display: 'flex', alignItems: 'flex-end', zIndex: 20,
-            animation: 'fadeIn 0.2s ease',
-          }}
-        >
-          <div onClick={(e) => e.stopPropagation()} style={{
-            width: '100%', background: '#fff', borderRadius: '22px 22px 0 0',
-            padding: '20px 24px 30px', animation: 'slideUp 0.25s ease',
-          }}>
-            <div style={{ width: 36, height: 4, background: '#E0E0E0', borderRadius: 2, margin: '0 auto 18px' }} />
-            <div style={{ fontSize: 17, fontWeight: 800, textAlign: 'center', marginBottom: 6 }}>Rate this recipe</div>
-            <div style={{ fontSize: 13, color: '#AAA', textAlign: 'center', marginBottom: 20 }}>{recipe.name}</div>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 20 }}>
-              {[1, 2, 3, 4, 5].map((s) => (
-                <span
-                  key={s}
-                  onMouseEnter={() => setHoverStar(s)}
-                  onMouseLeave={() => setHoverStar(null)}
-                  onClick={() => { setRatedStars(s); setTimeout(() => setShowRate(false), 500); }}
-                  style={{
-                    fontSize: 34, cursor: 'pointer',
-                    opacity: (hoverStar || ratedStars || 0) >= s ? 1 : 0.25,
-                    transition: 'opacity 0.1s',
-                  }}
-                >⭐</span>
-              ))}
-            </div>
-            <div style={{ fontSize: 12, color: '#CCC', textAlign: 'center' }}>Tap a star to submit your rating</div>
-          </div>
-        </div>
-      )}
-    </div>
+      <AnimatePresence>
+        {showRate && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowRate(false)}
+            style={{
+              position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)',
+              display: 'flex', alignItems: 'flex-end', zIndex: 20,
+            }}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%', background: '#fff', borderRadius: '22px 22px 0 0',
+                padding: '20px 24px 30px',
+              }}
+            >
+              <div style={{ width: 36, height: 4, background: '#E0E0E0', borderRadius: 2, margin: '0 auto 18px' }} />
+              <div style={{ fontSize: 17, fontWeight: 800, textAlign: 'center', marginBottom: 6 }}>Rate this recipe</div>
+              <div style={{ fontSize: 13, color: '#AAA', textAlign: 'center', marginBottom: 20 }}>{recipe.name}</div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 20 }}>
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <span
+                    key={s}
+                    onMouseEnter={() => setHoverStar(s)}
+                    onMouseLeave={() => setHoverStar(null)}
+                    onClick={() => { setRatedStars(s); setTimeout(() => setShowRate(false), 500); }}
+                    style={{
+                      fontSize: 34, cursor: 'pointer',
+                      opacity: (hoverStar || ratedStars || 0) >= s ? 1 : 0.25,
+                      transition: 'opacity 0.1s',
+                    }}
+                  >⭐</span>
+                ))}
+              </div>
+              <div style={{ fontSize: 12, color: '#CCC', textAlign: 'center' }}>Tap a star to submit your rating</div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 }
 
@@ -154,6 +233,8 @@ RecipeDetailView.propTypes = {
       amount: PropTypes.string.isRequired,
       tags: PropTypes.arrayOf(PropTypes.string).isRequired,
     })).isRequired,
+    steps: PropTypes.arrayOf(PropTypes.string),
+    fromTelegram: PropTypes.bool,
   }).isRequired,
   onBack: PropTypes.func.isRequired,
   savedIds: PropTypes.instanceOf(Set).isRequired,
